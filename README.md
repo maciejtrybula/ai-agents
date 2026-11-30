@@ -57,7 +57,11 @@ Start the existing `it-task-master` agent and provide the requested outcome
 or an explicitly ready tracker item. It uses the tracker, design, code-host,
 CI, and agent-runtime tools available in the active host; Linear/Jira,
 GitHub/GitLab (including self-managed GitLab), and Claude Design/Figma/Stitch
-are provider choices, not required dependencies.
+are provider choices, not required dependencies. When a project has no
+dedicated tracker (Linear/Jira) connected or configured, the workflow falls
+back to GitHub Issues or GitLab Issues via the active host's MCP or CLI
+(`gh` / `glab`), creating or updating issues for direct requests only when
+referenced or explicitly asked.
 
 Every implementation plan needs human approval before code changes. The
 initial delivery boundary is a green pull/merge request; a human reviews and

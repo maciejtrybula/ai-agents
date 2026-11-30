@@ -9,6 +9,12 @@ description: Provider-neutral workflow from eligible work item and design handof
 
 - Use the active host's available integrations. Do not require Linear, Jira,
   GitHub, GitLab, Claude Design, Figma, Stitch, or one agent runtime.
+- When a project has no dedicated tracker (such as Linear or Jira) connected or
+  configured, use the repository's code host—GitHub Issues or GitLab Issues
+  (Cloud or self-managed)—as the fallback task tracker via the active host's
+  available MCP or CLI (`gh` / `glab`). Do not silently fall back if a
+  dedicated tracker is configured but fails or lacks permissions; block and
+  report the missing capability instead.
 - Treat provider operations as capabilities. If a required capability is
   unavailable, stop at that gate and name it; never simulate success.
 - Human approval is required for every implementation plan in the initial
@@ -19,9 +25,12 @@ description: Provider-neutral workflow from eligible work item and design handof
 
 ## Stage 1: Intake and eligibility
 
-For tracker-triggered work, require the project's explicit ready/AI-eligible
+For tracker-triggered work (including GitHub Issues or GitLab Issues when used
+as the fallback tracker), require the project's explicit ready/AI-eligible
 status or label. A direct user request is already an explicit start and does
-not need a tracker marker.
+not need a tracker marker; when using GitHub/GitLab Issues as the fallback
+tracker, only create or update an issue if the user references an existing
+issue or explicitly asks to create one.
 
 Normalize the work item to:
 
@@ -91,7 +100,9 @@ use author self-review as the independent review gate.
 Treat GitHub pull requests, GitLab merge requests, and equivalent reviews as a
 single workflow concept. Create or update a change request only if the
 configured code-host capability and approved project policy permit it. Link the
-work item, design revision, branch, commit SHA, pipeline, and review evidence.
+work item (including native GitHub/GitLab issue references such as `Refs #<id>`
+or `Closes #<id>` per repository convention), design revision, branch, commit
+SHA, pipeline, and review evidence.
 
 CI must pass for the exact change-request head SHA. If CI, status updates, or
 change-request writes are unsupported, report the missing capability and stop;
@@ -105,16 +116,20 @@ merges it. No agent self-approval, self-merge, or production deployment.
 Keep workflow decisions in normalized concepts; map native statuses and
 capabilities in the active integration:
 
-- **Work item:** read request/criteria/revision; optionally comment or transition.
+- **Work item:** read request/criteria/revision; optionally comment or
+  transition. Uses the project's dedicated tracker (Linear, Jira, etc.) when
+  configured, falling back to GitHub Issues or GitLab Issues when no dedicated
+  tracker is connected.
 - **Design artifact:** resolve link/revision and extract applicable constraints.
 - **Change request:** create/read branch, diff, review state, and merge request.
 - **Pipeline:** read the result and evidence tied to an exact commit SHA.
 - **Agent runtime:** use the active host; do not launch a different host silently.
 
 Tracker, code-host, CI, design, and runtime providers are independently
-selectable. A project may use Jira + self-managed GitLab CI + Figma, for
-example. Optional design capability is not a blocker for non-UI work. Unsupported
-capabilities block only stages that require them.
+selectable. A project may use Jira + self-managed GitLab CI + Figma, or use
+GitHub/GitLab Issues as its tracker alongside GitHub/GitLab PRs/MRs when no
+dedicated tracker is connected. Optional design capability is not a blocker for
+non-UI work. Unsupported capabilities block only stages that require them.
 
 ## Security and run hygiene
 
