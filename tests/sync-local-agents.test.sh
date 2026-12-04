@@ -65,8 +65,16 @@ assert_contains "$fallback_output" ".claude/agents/backend-engineer.md -> haiku"
 assert_contains "$fallback_output" ".claude/agents/content-writer.md -> sonnet"
 
 opencode_default_output="$(run_and_capture bash "$repo_root/sync-local-agents.sh" --dry-run --sync agents --platform opencode --use-recommended-models)"
-assert_contains "$opencode_default_output" ".config/opencode/agents/backend-engineer.md -> github-copilot/gpt-6-luna"
+assert_contains "$opencode_default_output" ".config/opencode/agents/backend-engineer.md -> github-copilot/gemini-4-neon"
+assert_contains "$opencode_default_output" ".config/opencode/agents/backend-architect.md -> github-copilot/gemini-4-neon"
 assert_not_contains "$opencode_default_output" ".config/opencode/agents/backend-engineer.md -> openai/gpt-6-luna"
+
+opencode_default_fallback_output="$(run_and_capture bash "$repo_root/sync-local-agents.sh" --dry-run --sync agents --platform opencode --use-recommended-fallback-models)"
+assert_contains "$opencode_default_fallback_output" ".config/opencode/agents/backend-engineer.md -> github-copilot/claude-sonnet-5.5"
+assert_contains "$opencode_default_fallback_output" ".config/opencode/agents/backend-architect.md -> github-copilot/claude-sonnet-5.5"
+
+opencode_gemini_output="$(run_and_capture bash "$repo_root/sync-local-agents.sh" --dry-run --sync agents --platform opencode --opencode-model github-copilot/gemini-3.8-flash)"
+assert_contains "$opencode_gemini_output" ".config/opencode/agents/backend-engineer.md -> github-copilot/gemini-3.8-flash"
 
 codex_default_output="$(run_and_capture bash "$repo_root/sync-local-agents.sh" --dry-run --sync agents --platform codex --use-recommended-models)"
 assert_contains "$codex_default_output" ".codex/agents/backend-engineer.toml -> github-copilot/gpt-6-luna"
@@ -170,5 +178,8 @@ assert_contains "$omp_recommended" ".omp/agent/agents/backend-engineer.md -> ope
 
 omp_fallback="$(run_and_capture bash "$repo_root/sync-local-agents.sh" --dry-run --sync agents --platform omp --use-recommended-fallback-models)"
 assert_contains "$omp_fallback" ".omp/agent/agents/backend-engineer.md -> openai/gpt-6-luna"
+
+omp_gemini_output="$(run_and_capture bash "$repo_root/sync-local-agents.sh" --dry-run --sync agents --platform omp --omp-model github-copilot/gemini-4-neon)"
+assert_contains "$omp_gemini_output" ".omp/agent/agents/backend-engineer.md -> github-copilot/gemini-4-neon"
 
 printf 'Recommended model sync checks passed.\n'

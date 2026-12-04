@@ -130,84 +130,84 @@
       "recommendedAgents": {
         "github-copilot": {
           "3d-modeling-artist": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "backend-architect": [
-            "github-copilot/gpt-6.2-sol",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "backend-engineer": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "content-writer": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "developer-tooling-engineer": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "devops-engineer": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "e2e-test-engineer": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "frontend-architect": [
-            "github-copilot/gpt-6.2-sol",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "frontend-engineer": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "it-task-master": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "principal-engineer": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "secops-auditor": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "seo-inspector": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "staff-engineer": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "tax-advisor": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "team-manager": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "native-mobile-engineer": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "unity-gameplay-engineer": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "ux-ui-architect": [
-            "github-copilot/gpt-6.2-sol",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ],
           "electrical-domain-specialist": [
-            "github-copilot/gpt-6-luna",
-            "github-copilot/gpt-6-luna"
+            "github-copilot/gemini-4-neon",
+            "github-copilot/claude-sonnet-5.5"
           ]
         },
         "openai": {
@@ -369,6 +369,31 @@
               "id": "github-copilot/claude-haiku-5.5",
               "target": "github-copilot/claude-haiku-5.5",
               "description": "Conservative Copilot Anthropic naming for Claude Haiku 5.5 support."
+            },
+            {
+              "id": "github-copilot/gemini-4-neon",
+              "target": "github-copilot/gemini-4-neon",
+              "description": "Latest flagship Gemini 4 model for high-capability reasoning and coding."
+            },
+            {
+              "id": "github-copilot/gemini-4-hydrogen",
+              "target": "github-copilot/gemini-4-hydrogen",
+              "description": "Balanced mid-tier Gemini 4 model with lower cost and strong speed."
+            },
+            {
+              "id": "github-copilot/gemini-4-carbon",
+              "target": "github-copilot/gemini-4-carbon",
+              "description": "High-capacity Gemini 4 model for complex analysis and synthesis."
+            },
+            {
+              "id": "github-copilot/gemini-4-argon",
+              "target": "github-copilot/gemini-4-argon",
+              "description": "Gemini 4 reasoning model option via GitHub Copilot."
+            },
+            {
+              "id": "github-copilot/gemini-3.8-flash",
+              "target": "github-copilot/gemini-3.8-flash",
+              "description": "Fast, low-cost Gemini 3.8 Flash option for lighter tasks."
             }
           ]
         },
@@ -671,7 +696,8 @@
     "omp": {
       "defaultRecommendedProvider": "openai",
       "providerOrder": [
-        "openai"
+        "openai",
+        "github-copilot"
       ],
       "favoriteProviders": [
         "openai"
@@ -722,6 +748,35 @@
               "id": "openai/gpt-6-luna",
               "target": "openai/gpt-6-luna",
               "description": "Code-focused model."
+            }
+          ]
+        },
+        "github-copilot": {
+          "models": [
+            {
+              "id": "github-copilot/gemini-4-neon",
+              "target": "github-copilot/gemini-4-neon",
+              "description": "Latest flagship Gemini 4 model for high-capability reasoning and coding."
+            },
+            {
+              "id": "github-copilot/gemini-4-hydrogen",
+              "target": "github-copilot/gemini-4-hydrogen",
+              "description": "Balanced mid-tier Gemini 4 model with lower cost and strong speed."
+            },
+            {
+              "id": "github-copilot/gemini-4-carbon",
+              "target": "github-copilot/gemini-4-carbon",
+              "description": "High-capacity Gemini 4 model for complex analysis and synthesis."
+            },
+            {
+              "id": "github-copilot/gemini-4-argon",
+              "target": "github-copilot/gemini-4-argon",
+              "description": "Gemini 4 reasoning model option via GitHub Copilot."
+            },
+            {
+              "id": "github-copilot/gemini-3.8-flash",
+              "target": "github-copilot/gemini-3.8-flash",
+              "description": "Fast, low-cost Gemini 3.8 Flash option for lighter tasks."
             }
           ]
         }
