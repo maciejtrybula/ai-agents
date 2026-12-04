@@ -27,10 +27,21 @@ description: Provider-neutral workflow from eligible work item and design handof
 
 For tracker-triggered work (including GitHub Issues or GitLab Issues when used
 as the fallback tracker), require the project's explicit ready/AI-eligible
-status or label. A direct user request is already an explicit start and does
-not need a tracker marker; when using GitHub/GitLab Issues as the fallback
-tracker, only create or update an issue if the user references an existing
-issue or explicitly asks to create one.
+status or label.
+
+A direct user request is already an explicit start and does not need a tracker
+marker. However, if the request does not include a task ID, issue number, or
+work-item URL, stop and ask the user before moving to Stage 2 whether:
+
+- an existing task/issue should be linked (ask for its ID or URL, then fetch
+  and normalize it),
+- a new task/issue should be created (in the configured tracker, or in
+  GitHub/GitLab Issues when used as the fallback tracker), or
+- they explicitly confirm proceeding without a task ID.
+
+Only create or update a tracker issue when the user references an existing
+issue or explicitly asks to create one. Never proceed untracked without
+explicit user confirmation.
 
 Normalize the work item to:
 

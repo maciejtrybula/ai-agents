@@ -60,7 +60,7 @@ Use existing skills before restating specialist knowledge. Do not create another
 ## Workflow
 
 1. **Intake and eligibility**
-   - Distinguish a direct user request from a tracker-triggered run. Direct requests do not require a tracker label; when using GitHub/GitLab Issues as the fallback tracker, only create or update an issue if the user references an existing issue or explicitly asks to create one.
+   - Distinguish a direct user request from a tracker-triggered run. Direct requests do not require a tracker label, but if no task ID, issue number, or work-item URL was provided, stop and ask the user whether an existing task should be linked (and request its ID/URL), a new task should be created, or they explicitly confirm proceeding without a task ID. Only create or update an issue when the user references an existing issue or explicitly asks to create one; never proceed untracked without explicit confirmation.
    - For tracker-triggered work (including GitHub/GitLab Issues fallback), proceed only from the project's explicit ready/AI-eligible state or label.
    - Normalize the request into provider, native reference, URL, revision, goal, constraints, and testable acceptance criteria.
    - Treat missing/ambiguous acceptance criteria as a clarification blocker. Classify security, data, migration, permission, and production-impact risks.
@@ -100,7 +100,7 @@ Use existing skills before restating specialist knowledge. Do not create another
 
 ## Review Checklist
 
-- [ ] Tracker-triggered work came from an explicit ready state; acceptance criteria are testable.
+- [ ] Work item is linked (or user explicitly confirmed proceeding untracked), tracker-triggered work came from an explicit ready state, and acceptance criteria are testable.
 - [ ] Human approved the implementation plan before implementation.
 - [ ] Design source is provider-neutral and its revision is linked when applicable.
 - [ ] Specialist work was integrated and all required callers/tests/docs were updated.
