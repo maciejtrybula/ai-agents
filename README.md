@@ -68,6 +68,22 @@ initial delivery boundary is a green pull/merge request; a human reviews and
 merges it. Missing integrations block only the operation that needs them.
 This is an agent workflow, not a background webhook service.
 
+For tracked work, you can opt into a fresh [Rex][rex-docs] task tab during
+intake. Once the item is created or resolved, the workflow opens a tab
+named for the task ID in the same verified Rex session and current harness
+(Claude Code, OpenCode, Codex, or OMP). It requires `rex` and `python3` on
+the Rex host's command path. The new conversation starts from the task link
+in the intended project or worktree and still needs your implementation-plan
+approval. If Rex process evidence cannot link the tool runner to the pane,
+the workflow asks you to confirm the current pane's full ID. You can also
+stay in the current conversation.
+
+After independent review and green CI for the exact change-request head,
+the task tab is renamed `✓ <task-id> — Safe to close`, and the final task
+message links the pull/merge request. You close the tab when ready.
+
+[rex-docs]: https://www.superlogical.com/rex/docs
+
 The shared workflow defines provider-neutral contracts; it does not bundle
 every provider connector. This repo's GitHub MCP is read-only, and Jira,
 GitLab, Figma, and Claude Design connectors are not configured here. Supply
@@ -103,9 +119,10 @@ agent sources have a repository-wide Markdown lint baseline, including
 Skills are shared across **Claude**, **OpenCode**, and **Codex**, and
 agents are expected to check them before starting specialized work.
 
-- **sdlc-workflow**: Provider-neutral task intake, design handoff,
-  implementation-plan approval, quality gates, independent review, and
-  green change-request delivery.
+- **sdlc-workflow**: Provider-neutral task intake with optional Rex task
+  tabs, design handoff, implementation-plan approval, quality gates,
+  independent review, and green change-request delivery. OMP syncs this
+  skill from the shared `.claude/skills` source.
 
 ### Engineering & Architecture
 
