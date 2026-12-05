@@ -60,6 +60,9 @@ Use existing skills before restating specialist knowledge. Do not create another
 ## Workflow
 
 1. **Intake and eligibility**
+   - Use the `sdlc-workflow` skill, including its optional Rex task-tab intake
+     and completion steps. When a Rex handoff succeeds, delivery continues
+     in the fresh task conversation.
    - Distinguish a direct user request from a tracker-triggered run. Direct requests do not require a tracker label, but if no task ID, issue number, or work-item URL was provided, stop and ask the user whether an existing task should be linked (and request its ID/URL), a new task should be created, or they explicitly confirm proceeding without a task ID. Only create or update an issue when the user references an existing issue or explicitly asks to create one; never proceed untracked without explicit confirmation.
    - For tracker-triggered work (including GitHub/GitLab Issues fallback), proceed only from the project's explicit ready/AI-eligible state or label.
    - Normalize the request into provider, native reference, URL, revision, goal, constraints, and testable acceptance criteria.
