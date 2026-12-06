@@ -122,7 +122,11 @@ agents are expected to check them before starting specialized work.
 - **sdlc-workflow**: Provider-neutral task intake with optional Rex task
   tabs, design handoff, implementation-plan approval, quality gates,
   independent review, and green change-request delivery. OMP syncs this
-  skill from the shared `.claude/skills` source.
+  skill from the shared `.claude/skills` source. Rex task tabs require the
+  Rex pane's harness to be an ancestor of the calling tool. OpenCode's
+  shared background service is unsupported; the `opencode --standalone`
+  path still needs a live Rex smoke test. If origin verification fails,
+  continue in the current conversation.
 
 ### Engineering & Architecture
 

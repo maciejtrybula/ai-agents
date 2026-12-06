@@ -78,10 +78,15 @@ def block_call(session_id, block_id, method):
     return rex_json("block", "call", "-s", session_id, "-b", block_id, method)
 
 
-def origin(explicit_pane, executable):
-    block_id = explicit_pane if explicit_pane is not None else os.environ.get("REX_BLOCK")
+def origin(harness, executable):
+    # Rex's environment selects a candidate only. In particular, whoami may
+    # resolve the same inherited ID for a tool running outside that terminal.
+    block_id = os.environ.get("REX_BLOCK")
+    unlinked = "No verifiable Rex origin: this tool could not link itself to its Rex pane."
+    if harness == "opencode":
+        unlinked += " For a future handoff, start OpenCode in Rex with `opencode --standalone`."
     if not full_id(block_id, "block"):
-        raise ValueError("No verifiable Rex origin. Ask the user to confirm the intended pane's full ID.")
+        raise ValueError(unlinked)
     identity = rex_json("whoami", "--json")
     if identity.get("principal", {}).get("transport") != "unix" or not identity.get("host_id"):
         raise ValueError("Rex could not verify the local server.")
@@ -91,17 +96,26 @@ def origin(explicit_pane, executable):
     if (not full_id(session_id, "session") or not full_id(window_id, "window") or block.get("block_id") != block_id
             or block.get("host_id") != identity["host_id"]):
         raise ValueError("Rex could not verify that this pane belongs to the current session and host.")
-    process = harness_process(block_call(session_id, block_id, "process"), executable)
-    if not process:
-        raise ValueError("The Rex pane does not show the current harness executable.")
-    if explicit_pane is None:
-        try:
-            trusted = process.get("pid") in caller_ancestors()
-        except (OSError, ValueError, subprocess.SubprocessError):
-            trusted = False
-        if not trusted:
-            raise ValueError("Could not link the current harness to the Rex pane. Ask the user to confirm its full ID.")
+    state = block_call(session_id, block_id, "process")
+    process = harness_process(state, executable)
+    if state.get("last_exit") is not None or not process:
+        raise ValueError("The Rex pane does not show the current harness running.")
+    pid = process.get("pid")
+    try:
+        linked = type(pid) is int and pid > 1 and pid in caller_ancestors()
+    except (OSError, ValueError, subprocess.SubprocessError):
+        linked = False
+    if not linked:
+        raise ValueError(unlinked)
     return session_id, window_id, details
+
+
+def recheck_origin(harness, executable, previous):
+    session_id, window_id, details = previous
+    current_session, current_window, current_details = origin(harness, executable)
+    if (current_session != session_id or current_window != window_id
+            or any(current_details["block"][key] != details["block"][key] for key in ("block_id", "host_id"))):
+        raise ValueError("The verified Rex origin changed before the operation.")
 
 
 def windows(session_id):
@@ -199,16 +213,21 @@ def installed_harness(harness):
     return Path(executable).absolute()
 
 
+def check_origin(args):
+    origin(args.harness, installed_harness(args.harness))
+    print("Verified the current Rex pane.")
+
+
 def verify_startup(session_id, block_id, executable, project):
     for attempt in range(3):
         state = block_call(session_id, block_id, "process")
+        if state.get("last_exit") is not None:
+            break
         process = harness_process(state, executable)
         if process and process.get("cwd"):
             if Path(process["cwd"]).resolve() != project:
                 raise ValueError("The new harness is running in a different project directory.")
             return
-        if state.get("last_exit") is not None:
-            break
         if attempt < 2:
             time.sleep(0.5)
     raise ValueError("Could not verify the requested harness and project directory in the new tab.")
@@ -228,7 +247,8 @@ def launch(args):
         raise ValueError("Pass the intended project or worktree as an existing absolute directory.")
     project = project.resolve(strict=True)
     executable = installed_harness(args.harness)
-    session_id, _, details = origin(args.origin_pane, executable)
+    verified = origin(args.harness, executable)
+    session_id, _, details = verified
     key = work_item_key(args.url)
     intent = {
         "task_id": args.task_id,
@@ -245,7 +265,9 @@ def launch(args):
 
     command = [str(executable)]
     if args.harness == "opencode":
-        command.append("--prompt")
+        # A shared background service cannot prove which TUI owns its shell
+        # tool. Keep the new tab's tool execution under its own TUI.
+        command.extend(["--standalone", "--prompt"])
     elif args.harness == "omp":
         overlay = Path(__file__).resolve().with_name("omp-fresh.yml")
         if not overlay.is_file():
@@ -285,11 +307,13 @@ def launch(args):
             raise ValueError("A Rex tab for this work item already exists in this session.")
         stored = prepare_launch(previous, intent, window_ids, pane_list, args.retry_unconfirmed)
         options["env"][ATTEMPT_ENV] = stored["attempt"]
+        create_args = json.dumps(request)
+        recheck_origin(args.harness, executable, verified)
         # A lost create reply must not erase the intended harness, project or
         # launch identity that the task pane will need to prove at completion.
         save_record(record, stored)
         try:
-            created = rex_json("api", "call", "-s", session_id, "session.new_window", json.dumps(request))
+            created = rex_json("api", "call", "-s", session_id, "session.new_window", create_args)
             window_id, blocks = created.get("window_id"), created.get("block_ids")
             if (not full_id(window_id, "window") or not isinstance(blocks, list)
                     or len(blocks) != 1 or not full_id(blocks[0], "block")):
@@ -338,7 +362,8 @@ def complete(args):
             or not re.fullmatch(r"[a-f0-9]{32}", attempt)):
         raise ValueError("Completion must run from the SDLC task tab.")
     executable = installed_harness(args.harness)
-    session_id, window_id, details = origin(args.origin_pane, executable)
+    verified = origin(args.harness, executable)
+    session_id, window_id, details = verified
     record = task_record(session_id, key)
     block_id = details["block"]["block_id"]
     host_id = details["block"]["host_id"]
@@ -362,6 +387,9 @@ def complete(args):
             if not isinstance(project, str) or not Path(project).is_absolute():
                 raise ValueError("The launch record has no verified project directory.")
             verify_startup(session_id, block_id, executable, Path(project))
+        if not bound or label != done_label(task_id):
+            recheck_origin(args.harness, executable, verified)
+        if not bound:
             save_record(record, {**stored, "window_id": window_id, "block_id": block_id})
         if label != done_label(task_id):
             rex("window", "rename", "-s", session_id, window_id, done_label(task_id))
@@ -374,6 +402,8 @@ def complete(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
+    check = commands.add_parser("check-origin", help="verify the calling Rex pane without making changes")
+    check.set_defaults(run=check_origin)
     open_tab = commands.add_parser("open", help="open an opted-in task in a fresh conversation")
     open_tab.add_argument("--source", choices=("direct", "tracker"), required=True)
     open_tab.add_argument("--task-id", required=True)
@@ -384,9 +414,8 @@ def main():
     open_tab.set_defaults(run=launch)
     finish = commands.add_parser("complete", help="label the current task tab after all SDLC gates pass")
     finish.set_defaults(run=complete)
-    for action in (open_tab, finish):
+    for action in (check, open_tab, finish):
         action.add_argument("--harness", choices=HARNESSES, required=True)
-        action.add_argument("--origin-pane", help="full Rex pane ID explicitly confirmed by the user")
     args = parser.parse_args()
     try:
         args.run(args)

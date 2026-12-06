@@ -73,12 +73,12 @@ class RexTaskTest(unittest.TestCase):
     def launch(self, **overrides):
         args = {
             "harness": "claude", "source": "direct", "task_id": "#42", "url": URL,
-            "origin_pane": None, "project_dir": str(ROOT), "retry_unconfirmed": False,
+            "project_dir": str(ROOT), "retry_unconfirmed": False,
         }
         TASK["launch"](argparse.Namespace(**(args | overrides)))
 
     def complete(self):
-        TASK["complete"](argparse.Namespace(harness="claude", origin_pane=None))
+        TASK["complete"](argparse.Namespace(harness="claude"))
 
     @staticmethod
     def task_env(block=BLOCK):
@@ -106,7 +106,7 @@ class RexTaskTest(unittest.TestCase):
 
     def launch_responses(self, harness="claude", startup=None):
         return [
-            *self.origin(harness), self.listing((WINDOW, "intake")), {"blocks": []},
+            *self.origin(harness), self.listing((WINDOW, "intake")), {"blocks": []}, *self.origin(harness),
             {"window_id": TASK_WINDOW, "block_ids": [TASK_BLOCK]},
             self.listing((WINDOW, "intake"), (TASK_WINDOW, "#42")),
             self.process(harness) if startup is None else startup,
@@ -114,7 +114,9 @@ class RexTaskTest(unittest.TestCase):
 
     def test_four_interactive_launch_paths_and_idempotency(self):
         overlay = str(SOURCE / "scripts/omp-fresh.yml")
-        harnesses = {"claude": [], "opencode": ["--prompt"], "codex": [], "omp": ["--config", overlay]}
+        harnesses = {
+            "claude": [], "opencode": ["--standalone", "--prompt"], "codex": [], "omp": ["--config", overlay],
+        }
         keys = set()
         for harness, flags in harnesses.items():
             with self.subTest(harness=harness):
@@ -123,7 +125,8 @@ class RexTaskTest(unittest.TestCase):
                 self.set_responses(*self.launch_responses(harness))
                 self.launch(harness=harness, source="tracker")
                 self.assertEqual(self.command(1), ["block", "inspect", "-s", BLOCK, BLOCK, "--json"])
-                create = self.command(5)
+                self.assertEqual(self.command(7), ["block", "call", "-s", SESSION, "-b", BLOCK, "process"])
+                create = self.command(8)
                 self.assertEqual(create[:5], ["api", "call", "-s", SESSION, "session.new_window"])
                 params = json.loads(create[5])
                 keys.add(params["idempotency_key"])
@@ -139,14 +142,14 @@ class RexTaskTest(unittest.TestCase):
                 self.assertIn("verify its ready marker", options["command"][-1])
                 self.assertIn("do not hand off again", options["command"][-1])
                 self.assertIn("obtain human approval", options["command"][-1])
-                self.assertEqual(self.command(7), ["block", "call", "-s", SESSION, "-b", TASK_BLOCK, "process"])
+                self.assertEqual(self.command(10), ["block", "call", "-s", SESSION, "-b", TASK_BLOCK, "process"])
         self.assertEqual(len(keys), 1)
         self.assertEqual(Path(overlay).read_text(), "autoResume: false\n")
 
     def test_distinct_work_items_can_share_display_id(self):
         self.set_responses(*self.launch_responses())
         self.launch()
-        first_key = json.loads(self.command(5)[5])["idempotency_key"]
+        first_key = json.loads(self.command(8)[5])["idempotency_key"]
         self.run.reset_mock()
         second = "https://github.com/example/other/issues/42"
         responses = self.launch_responses()
@@ -154,7 +157,7 @@ class RexTaskTest(unittest.TestCase):
         responses[4] = {"blocks": [{"block_id": BLOCK, "label": f"SDLC {KEY}"}]}
         self.set_responses(*responses)
         self.launch(url=second)
-        self.assertNotEqual(json.loads(self.command(5)[5])["idempotency_key"], first_key)
+        self.assertNotEqual(json.loads(self.command(8)[5])["idempotency_key"], first_key)
         self.assertEqual(TASK["work_item_key"]("https://linear.app/x/issue/ENG-12/before"),
                          TASK["work_item_key"]("https://linear.app/x/issue/ENG-12/after"))
 
@@ -170,11 +173,10 @@ class RexTaskTest(unittest.TestCase):
         self.assertEqual(self.run.call_count, 4)
 
     def test_pending_duplicate_and_ambiguous_create(self):
-        self.set_responses(*self.origin(), self.listing((WINDOW, "intake")), {"blocks": []},
-                           subprocess.TimeoutExpired("rex", 20))
+        self.set_responses(*self.launch_responses()[:8], subprocess.TimeoutExpired("rex", 20))
         with self.assertRaisesRegex(ValueError, "Inspect session .* before any retry"):
             self.launch()
-        self.assertEqual(self.run.call_count, 6)
+        self.assertEqual(self.run.call_count, 9)
         # A first create that reached Rex but timed out locally can be found by
         # its canonical pane marker even before the local record is written.
         self.set_responses(*self.origin(), self.listing(), {"blocks": [{"label": f"SDLC {KEY}"}]})
@@ -183,11 +185,11 @@ class RexTaskTest(unittest.TestCase):
 
     def test_definitive_rejection_can_retry_once_with_unchanged_inventory(self):
         create = subprocess.CalledProcessError(1, "rex", stderr="Rex rejected window creation")
-        before = self.launch_responses()[:5]
+        before = self.launch_responses()[:8]
         self.set_responses(*before, create)
         with self.assertRaisesRegex(ValueError, "failed \\(exit 1\\)"):
             self.launch()
-        request = self.command(5)
+        request = self.command(8)
 
         self.run.reset_mock()
         self.set_responses(*before)
@@ -199,11 +201,11 @@ class RexTaskTest(unittest.TestCase):
         self.set_responses(*self.launch_responses())
         with patch.object(TASK["secrets"], "token_hex", return_value="b" * 32):
             self.launch(retry_unconfirmed=True)
-        self.assertEqual(self.command(5), request)
+        self.assertEqual(self.command(8), request)
         self.assertIn("Rex task tab", self.output.getvalue())
 
     def test_retry_rejects_changed_inventory_and_is_bounded_after_failure(self):
-        before = self.launch_responses()[:5]
+        before = self.launch_responses()[:8]
         timeout = subprocess.TimeoutExpired("rex", 20)
         self.set_responses(*before, timeout)
         with self.assertRaisesRegex(ValueError, "timed out"):
@@ -239,8 +241,7 @@ class RexTaskTest(unittest.TestCase):
         self.assertEqual(self.run.call_count, 3)
 
     def test_timeout_recovers_unique_task_and_completes_despite_different_xdg(self):
-        self.set_responses(*self.origin(), self.listing((WINDOW, "intake")), {"blocks": []},
-                           subprocess.TimeoutExpired("rex", 20))
+        self.set_responses(*self.launch_responses()[:8], subprocess.TimeoutExpired("rex", 20))
         with self.assertRaisesRegex(ValueError, "Inspect session .* before any retry"):
             self.launch()
         record = TASK["task_record"](SESSION, KEY)
@@ -251,12 +252,14 @@ class RexTaskTest(unittest.TestCase):
             "XDG_STATE_HOME": "/rex-server/xdg", "HOME": "/rex-server/home",
         }):
             self.assertEqual(TASK["task_record"](SESSION, KEY), record)
-            self.set_responses(*self.origin(window=TASK_WINDOW, block=TASK_BLOCK),
+            origin = self.origin(window=TASK_WINDOW, block=TASK_BLOCK)
+            self.set_responses(*origin,
                                self.listing((TASK_WINDOW, "#42")), {"blocks": [self.marked_pane()]},
-                               self.process("claude"), None, self.listing((TASK_WINDOW, DONE)))
+                               self.process("claude"), *origin, None, self.listing((TASK_WINDOW, DONE)))
             self.complete()
         self.assertEqual(json.loads(record.read_text()), self.intent(window_id=TASK_WINDOW, block_id=TASK_BLOCK))
-        self.assertEqual(self.command(6), ["window", "rename", "-s", SESSION, TASK_WINDOW, DONE])
+        self.assertEqual(self.command(8), ["block", "call", "-s", SESSION, "-b", TASK_BLOCK, "process"])
+        self.assertEqual(self.command(9), ["window", "rename", "-s", SESSION, TASK_WINDOW, DONE])
         self.assertIn(DONE, self.output.getvalue())
 
     def test_recovery_rejects_mismatched_attempt_ambiguous_marker_and_wrong_cwd(self):
@@ -308,23 +311,65 @@ class RexTaskTest(unittest.TestCase):
         self.assertEqual(self.run.call_count, 2)
 
     def test_same_live_harness_in_other_pane_is_not_origin_evidence(self):
-        self.set_responses(*self.origin(pid=99))
-        with self.assertRaisesRegex(ValueError, "link the current harness .* confirm its full ID"):
-            self.launch()
+        responses = self.origin("opencode", pid=99)
+        responses[0].update(block_id=BLOCK, session_id=SESSION)
+        self.set_responses(*responses)
+        with self.assertRaisesRegex(ValueError, r"No verifiable Rex origin.*opencode --standalone"):
+            self.launch(harness="opencode")
         self.assertEqual(self.run.call_count, 3)
         self.set_responses(*self.origin("codex"))
-        with self.assertRaisesRegex(ValueError, "does not show the current harness"):
-            self.launch(origin_pane=BLOCK)
+        with self.assertRaisesRegex(ValueError, "does not show the current harness running"):
+            self.launch()
         self.assertEqual(self.run.call_count, 6)
 
-    def test_user_confirmed_pane_still_requires_matching_harness(self):
-        responses = self.launch_responses()
+    def test_origin_check_uses_the_calling_pane_regardless_of_other_tab(self):
+        for harness in TASK["HARNESSES"]:
+            with self.subTest(harness=harness):
+                responses = self.origin(harness)
+                responses[0].update(block_id=TASK_BLOCK, window_id=TASK_WINDOW)
+                self.run.reset_mock()
+                self.set_responses(*responses)
+                TASK["check_origin"](argparse.Namespace(harness=harness))
+                self.assertEqual(self.command(1), ["block", "inspect", "-s", BLOCK, BLOCK, "--json"])
+                self.assertEqual(self.command(2), ["block", "call", "-s", SESSION, "-b", BLOCK, "process"])
+                self.assertEqual(self.run.call_count, 3)
+                self.assertIn("Verified the current Rex pane.", self.output.getvalue())
+
+    def test_stale_origin_cannot_create_or_rename(self):
+        responses = self.origin()
+        responses[2]["last_exit"] = {"exit_code": 0}
+        with patch.dict(os.environ, self.task_env()):
+            self.set_responses(*responses)
+            with self.assertRaisesRegex(ValueError, "does not show the current harness running"):
+                self.complete()
         responses[1]["block"]["block_id"] = TASK_BLOCK
-        responses[2] = self.process("claude", pid=99)
         self.set_responses(*responses)
-        self.launch(origin_pane=TASK_BLOCK)
-        self.ancestors.assert_not_called()
-        self.assertEqual(self.command(1), ["block", "inspect", "-s", TASK_BLOCK, TASK_BLOCK, "--json"])
+        with self.assertRaisesRegex(ValueError, "could not verify that this pane belongs"):
+            self.launch()
+        self.assertEqual(self.run.call_count, 5)
+
+    def test_create_rechecks_origin_after_inventory(self):
+        moved = self.origin()
+        other_session = "session:00000000-0000-0000-0000-000000000006"
+        moved[1]["session_id"] = other_session
+        self.set_responses(*self.launch_responses()[:5], *moved)
+        with self.assertRaisesRegex(ValueError, "verified Rex origin changed"):
+            self.launch()
+        self.assertEqual(self.command(7), ["block", "call", "-s", other_session, "-b", BLOCK, "process"])
+        self.assertEqual(self.run.call_count, 8)
+        self.assertFalse(TASK["task_record"](SESSION, KEY).exists())
+
+    def test_rename_rechecks_origin_after_reading_task_tab(self):
+        record = TASK["task_record"](SESSION, KEY)
+        record.parent.mkdir(parents=True, mode=0o700)
+        record.write_text(json.dumps(self.intent(window_id=WINDOW, block_id=BLOCK)))
+        self.set_responses(*self.origin(), self.listing((WINDOW, "#42")), *self.origin(window=TASK_WINDOW))
+        with patch.dict(os.environ, self.task_env()):
+            with self.assertRaisesRegex(ValueError, "verified Rex origin changed"):
+                self.complete()
+        self.assertEqual(self.command(6), ["block", "call", "-s", SESSION, "-b", BLOCK, "process"])
+        self.assertEqual(self.run.call_count, 7)
+        self.assertEqual(self.output.getvalue(), "")
 
     def test_intended_project_and_startup_harness_must_match(self):
         with self.assertRaisesRegex(ValueError, "existing absolute directory"):
@@ -335,10 +380,12 @@ class RexTaskTest(unittest.TestCase):
             self.launch()
         self.assertNotIn("Rex task tab", self.output.getvalue())
         TASK["task_record"](SESSION, KEY).unlink()
-        self.set_responses(*self.launch_responses(startup=self.process("codex") | {"last_exit": {"exit_code": 1}}))
+        exited = self.process("claude") | {"last_exit": {"exit_code": 1}}
+        self.set_responses(*self.launch_responses(startup=exited))
         with self.assertRaisesRegex(ValueError, "Could not verify the requested harness"):
             self.launch()
         self.assertNotIn("Rex task tab", self.output.getvalue())
+        self.assertNotIn("block_id", TASK["read_record"](TASK["task_record"](SESSION, KEY)))
 
     def test_completion_requires_recorded_pane_and_survives_rename(self):
         with self.assertRaisesRegex(ValueError, "from the SDLC task tab"):
@@ -351,11 +398,12 @@ class RexTaskTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "not the recorded task tab"):
                 self.complete()
             self.run.reset_mock()
-            self.set_responses(*self.origin(window=TASK_WINDOW, block=TASK_BLOCK), self.listing((TASK_WINDOW, "renamed")),
-                               None, self.listing((TASK_WINDOW, DONE)))
+            origin = self.origin(window=TASK_WINDOW, block=TASK_BLOCK)
+            self.set_responses(*origin, self.listing((TASK_WINDOW, "renamed")),
+                               *origin, None, self.listing((TASK_WINDOW, DONE)))
             with patch.dict(os.environ, {"REX_BLOCK": TASK_BLOCK}):
                 self.complete()
-        self.assertEqual(self.command(4), ["window", "rename", "-s", SESSION, TASK_WINDOW, DONE])
+        self.assertEqual(self.command(7), ["window", "rename", "-s", SESSION, TASK_WINDOW, DONE])
         self.assertEqual(self.output.getvalue().splitlines(), [DONE, "Native Rex indicator: unsupported"])
 
     def test_native_indicator_retries_after_durable_rename_and_verifies_status(self):

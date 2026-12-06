@@ -55,10 +55,11 @@ missing, ask for clarification or mark the run blocked.
 
 ### Optional Rex task tab
 
-Offer a fresh Rex task tab during intake, alongside staying in the current
-conversation. Open one only if the user opts in and the tracker item has been
-created or resolved and verified. Skip the offer in a dedicated task tab
-(`AI_AGENTS_SDLC_REX_TASK` is set or its startup prompt identifies it as such).
+Offer a fresh Rex task tab during intake when the helper verifies the origin,
+alongside staying in the current conversation. Open one only if the user opts
+in and the tracker item has been created or resolved and verified. Skip the
+offer if `AI_AGENTS_SDLC_REX_TASK` is set or the startup prompt identifies
+this as a dedicated task tab.
 For untracked work, stay in the current conversation.
 
 Before a direct request moves, check that the canonical issue captures the
@@ -68,9 +69,23 @@ details there; otherwise explain the gap and stay in the intake conversation.
 Do not pass the raw transcript or confidential material.
 
 Use the bundled `scripts/rex-task.py` from this skill's own directory. Take
-the current harness from the active host's runtime identity and establish the
-intended project or worktree directory during intake. Pass these values as
-separate arguments (the strings below are examples):
+the current harness from the active host's runtime identity: `claude`,
+`opencode`, `codex`, or `omp`. Before offering the tab, run this read-only check:
+
+```bash
+python3 "$skill_dir/scripts/rex-task.py" check-origin --harness "$current_harness"
+```
+
+The helper checks whether the live harness process in the Rex pane is an
+ancestor of the calling tool. The check does not use Rex focus. If it cannot
+verify the origin, explain the blocker and offer to continue in the current
+conversation. Do not ask for a pane ID. OpenCode's shared background service
+is unsupported because its tools cannot establish this ancestry. To try the
+standalone path, start OpenCode in Rex with `opencode --standalone`; a live
+end-to-end Rex handoff smoke test is still pending.
+
+Establish the intended project or worktree directory during intake. After the
+user opts in, run `open`, which rechecks the origin before creating a tab:
 
 ```bash
 python3 "$skill_dir/scripts/rex-task.py" open \
@@ -79,22 +94,19 @@ python3 "$skill_dir/scripts/rex-task.py" open \
   --url 'https://github.com/example/project/issues/42'
 ```
 
-`--harness` is one of `claude`, `opencode`, `codex`, or `omp`. The helper
-uses local Rex process evidence to match the pane's harness executable and
-link that process to the command's ancestry. When the host's tool runner
-cannot establish that link, ask the user to confirm the full ID of the Rex
-pane running this conversation before using `--origin-pane`. Never infer
-that confirmation from `REX_BLOCK`, `rex whoami`, or focus. The confirmed
-pane must still show the active harness. If either capability is unavailable,
-explain the blocker and offer to stay here. `--source tracker` preserves the
-tracker eligibility requirement; `--source direct` is only for an actual
-direct request from the user.
+`--source tracker` preserves the tracker eligibility requirement;
+`--source direct` is only for an actual direct request from the user.
 
 The new tab starts an interactive conversation with the task ID, canonical
 issue URL, and workflow instructions. It carries no issue body, raw intake
-transcript, credentials, resume ID, or plan approval. OMP uses a launch-only
-overlay to disable `autoResume`. Re-fetch the issue in the task conversation
-and apply every gate, including explicit plan approval there before edits.
+transcript, credentials, resume ID, or plan approval. OpenCode uses a private
+server for the task tab. OMP uses a launch-only overlay to disable
+`autoResume`. Re-fetch the issue in the task conversation and apply every gate,
+including explicit plan approval there before edits.
+
+The helper rechecks the original pane, window and session before creating or
+renaming a Rex tab. Rex can still change after the check because verification
+and mutation are separate calls.
 
 The helper verifies the new pane's harness executable and actual working
 directory before reporting success. Tell the user where to continue and stop
