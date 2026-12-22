@@ -13,8 +13,9 @@ All current agents are shared across **Claude**, **OpenCode**, **Codex**, and
 ### Shared Agents
 
 - **it-task-master**: Default orchestrator and end-to-end SDLC owner;
-  coordinates intake, approved plans, specialist implementation,
-  verification, independent review, and a green pull/merge request.
+  coordinates intake, task specification, approved plans, specialist
+  implementation, verification, independent review, and a green pull/merge
+  request.
 - **backend-architect**: DDD, microservices design, and high-level
   backend strategy.
 - **backend-engineer**: Implementation of services, APIs, and domain
@@ -63,10 +64,13 @@ back to GitHub Issues or GitLab Issues via the active host's MCP or CLI
 (`gh` / `glab`), creating or updating issues for direct requests only when
 referenced or explicitly asked.
 
-Every implementation plan needs human approval before code changes. The
-initial delivery boundary is a green pull/merge request; a human reviews and
-merges it. Missing integrations block only the operation that needs them.
-This is an agent workflow, not a background webhook service.
+Every task specification needs human approval before design and implementation
+planning, and every implementation plan needs human approval before code
+changes (small, unambiguous tasks may combine a lightweight specification and
+plan into one approval gate). The initial delivery boundary is a green
+pull/merge request; a human reviews and merges it. Missing integrations block
+only the operation that needs them. This is an agent workflow, not a background
+webhook service.
 
 The shared workflow defines provider-neutral contracts; it does not bundle
 every provider connector. This repo's GitHub MCP is read-only, and Jira,
@@ -103,9 +107,9 @@ agent sources have a repository-wide Markdown lint baseline, including
 Skills are shared across **Claude**, **OpenCode**, and **Codex**, and
 agents are expected to check them before starting specialized work.
 
-- **sdlc-workflow**: Provider-neutral task intake, design handoff,
-  implementation-plan approval, quality gates, independent review, and
-  green change-request delivery.
+- **sdlc-workflow**: Provider-neutral task intake, task specification, design
+  handoff, implementation-plan approval, quality gates, independent review,
+  and green change-request delivery.
 
 ### Engineering & Architecture
 

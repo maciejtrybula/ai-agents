@@ -10,6 +10,7 @@ from pathlib import Path
 SOURCE = Path(__file__).resolve().parents[1] / "scripts" / "sdlc.py"
 POLICY = {
     "eligibleWorkItem": "explicit-ready-state",
+    "specificationApproval": "before-design-and-plan",
     "planApproval": "every-implementation-plan",
     "deliveryBoundary": "green-change-request",
     "mergeApproval": "human",
@@ -58,6 +59,7 @@ class SdlcCliTest(unittest.TestCase):
             ([self.check("bad-stage", ["true"], "deploy")], POLICY, 1),
             ([self.check("bad-command", [])], POLICY, 1),
             ([self.check("bad-command", ["ok", ""])], POLICY, 1),
+            ([self.check("valid", ["true"])], {**POLICY, "specificationApproval": "optional"}, 1),
             ([self.check("valid", ["true"])], {**POLICY, "mergeApproval": "automatic"}, 1),
             ([self.check("valid", ["true"])], POLICY, True),
             ([self.check("valid", ["true"])], POLICY, 2),
