@@ -2,6 +2,7 @@
   "version": 1,
   "workflow": {
     "eligibleWorkItem": "explicit-ready-state",
+    "specificationApproval": "before-design-and-plan",
     "planApproval": "every-implementation-plan",
     "deliveryBoundary": "green-change-request",
     "mergeApproval": "human",

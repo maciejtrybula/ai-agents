@@ -13,6 +13,7 @@ CONFIG = ROOT / "sdlc.json"
 STAGES = {"lint", "test", "security", "e2e", "build", "smoke"}
 WORKFLOW_POLICY = {
     "eligibleWorkItem": "explicit-ready-state",
+    "specificationApproval": "before-design-and-plan",
     "planApproval": "every-implementation-plan",
     "deliveryBoundary": "green-change-request",
     "mergeApproval": "human",
