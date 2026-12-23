@@ -60,6 +60,9 @@ Use existing skills before restating specialist knowledge. Do not create another
 
 ## Workflow
 
+0. **Project bootstrap (optional, one-time)**
+   - A target repository does not require `sdlc.json` to start. If neither `sdlc.json` nor SDLC conventions in `AGENTS.md`/`CLAUDE.md` exist, briefly offer a one-time setup (without blocking an ad-hoc task), or run setup when asked: inspect stack/CI, confirm tracker/conventions/checks with the user, scaffold `sdlc.json` (via `scripts/sdlc.py init` or directly) and optional `REVIEW.md`, then smoke-test the checks locally.
+
 1. **Intake and eligibility**
    - Distinguish a direct user request from a tracker-triggered run. Direct requests do not require a tracker label, but if no task ID, issue number, or work-item URL was provided, stop and ask the user whether an existing task should be linked (and request its ID/URL), a new task should be created, or they explicitly confirm proceeding without a task ID. Only create or update an issue when the user references an existing issue or explicitly asks to create one; never proceed untracked without explicit confirmation.
    - For tracker-triggered work (including GitHub/GitLab Issues fallback), proceed only from the project's explicit ready/AI-eligible state or label.
@@ -87,8 +90,10 @@ Use existing skills before restating specialist knowledge. Do not create another
 
 5. **Deterministic verification**
    - If both `sdlc.json` and `scripts/sdlc.py` exist, run `doctor` and the
-      configured `verify` stages; otherwise use documented repository commands.
-      Do not assume the hub's CLI is installed in a target project.
+      configured `verify` stages; if only `sdlc.json` exists, run its
+      configured `checks` argument vectors directly without shell
+      interpolation; otherwise use documented repository commands. Do not
+      assume the hub's CLI is installed in a target project.
    - Verify the testable acceptance criteria from the approved specification alongside relevant lint/static, unit, integration/contract, security, build, and product E2E checks. Do not assign browser E2E to a repository with no UI.
    - On UI changes, exercise the actual surface and compare it with the approved design artifact when available.
    - Report exact commands and results. A missing provider pipeline is a blocker, not a pass.

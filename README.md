@@ -87,16 +87,21 @@ Repository checks are declared in `sdlc.json` and run with:
 python3 scripts/sdlc.py doctor
 python3 scripts/sdlc.py verify
 python3 scripts/sdlc.py commit-range origin/main
+python3 scripts/sdlc.py init [TARGET_DIR] [--force]
 ```
 
 `verify` runs configured argument-vector commands without shell expansion.
 The commit-range check enforces Conventional Commit subjects on PR commits.
+`init` scaffolds a starter `sdlc.json` (detecting common `package.json`,
+`Makefile`, or `pyproject.toml` checks) for onboarding a target repository.
 
-These commands validate this repository's local gates. A target project must
-provide its own configured executor or use its documented commands; the hub's
-CLI is not installed into other repositories. Configure the selected code host
-to require successful CI and human review; the workflow file alone cannot
-enforce branch protection.
+These commands validate this repository's local gates. A target project does
+not require `sdlc.json` or `scripts/sdlc.py` to use `sdlc-workflow`: when both
+exist, the workflow runs `doctor` and `verify`; when only `sdlc.json` exists,
+it executes the declared check commands directly; otherwise it falls back to
+documented repository commands. Configure the selected code host to require
+successful CI and human review; the workflow file alone cannot enforce branch
+protection.
 
 Markdown lint currently covers `README.md` and the shared SDLC skill. Canonical
 agent sources have a repository-wide Markdown lint baseline, including
