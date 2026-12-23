@@ -13,3 +13,5 @@
 .codex/agents/
 .config/opencode/agents/
 .omp/agent/agents/
+
+tests/__pycache__/
