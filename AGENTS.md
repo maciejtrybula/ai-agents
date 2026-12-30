@@ -116,3 +116,48 @@ Skills are reusable logic modules located in `.claude/skills/`, `.config/opencod
 ### Security
 - Never embed secrets or sensitive company data in agent prompts.
 - Use generic placeholders for examples.
+
+## Testing
+
+These rules apply to any stack. A project's own test conventions, commands, and tooling take precedence.
+
+### 1. Specs, Contracts and Honesty
+- Treat tests as executable specifications. Never weaken or delete a failing test to make a build pass; change an expectation only when the required behavior has changed.
+- Do not guess vague requirements. Clarify expected behavior before writing the test.
+- Structure tests as Arrange, Act, Assert.
+- Test public interfaces and observable behavior (persisted state, returned payloads, emitted events), never private internals.
+
+### 2. Choosing the Test Level
+- Choose the level by the failure you must catch: unit tests for pure logic, focused vertical-slice integration tests for service, database, and API wiring.
+- Reserve end-to-end tests for irreversible actions, money and access flows, and real external channels.
+- Cover core happy paths and key failure and validation paths. Skip low-value or repetitive cases.
+- Name suites so that scope (unit, integration) and subject are clear.
+- Run tests with the project's documented commands, narrowed to the affected files while iterating.
+
+### 3. Test Doubles and Boundaries
+- Mock only at external boundaries. Do not mock internal business services unless the test explicitly requires it.
+- Prefer fakes over mocks, and model realistic error states.
+- Use a real test database on the backend (including failure and concurrency cases). On the frontend, use the real state store and fake the network.
+- Keep third-party SDK mocks and shared test setup in one place, and reset mock state before each test.
+- Keep test harnesses narrow (wiring, seed, and reset helpers); register domain dependencies in each test suite.
+- Reuse shared contract types instead of duplicating local shapes.
+- Assert on calls only at external boundaries. Do not assert on reads unless the request itself is the behavior under test.
+
+### 4. Design for Testability
+- Separate pure core logic from side effects.
+- Inject dependencies explicitly, without adding trivial abstractions.
+
+### 5. Fixtures, Parallelism and Stability
+- Reuse existing factories and builders. Include only the fields the test needs.
+- Keep local doubles minimal and inside the test. Do not bypass the type system with untyped escapes.
+- Keep tests parallel-safe with unique values per test. Run independent async setup concurrently.
+- Never use fixed sleeps, drop assertions, or silently quarantine flaky tests.
+
+### 6. Legacy and Untested Code
+- Prioritize untested code by change frequency, incident history, and cost of failure.
+- Pin current behavior with characterization tests, refactor under that safety net, then add clean target tests.
+
+### 7. Quality Verification
+- Treat coverage as a trend, not a target. Do not write tests only to raise the number.
+- Verify that tests fail when the logic breaks, without coupling them to internals.
+- Use property-based tests where clear invariants exist, and review every snapshot diff manually.
