@@ -119,10 +119,10 @@ Skills are reusable logic modules located in `.claude/skills/`, `.config/opencod
 
 ## Testing
 
-These rules apply to any stack. A project's own test conventions, commands, and tooling take precedence.
+These rules apply to any stack. A project's own test commands and tooling take precedence.
 
 ### 1. Specs, Contracts and Honesty
-- Treat tests as executable specifications. Never weaken or delete a failing test to make a build pass; change an expectation only when the required behavior has changed.
+- Treat tests as executable specifications. Never weaken or delete a failing test to make a build pass; change an expectation only when the specification or the user confirms that the required behavior has changed.
 - Do not guess vague requirements. Clarify expected behavior before writing the test.
 - Structure tests as Arrange, Act, Assert.
 - Test public interfaces and observable behavior (persisted state, returned payloads, emitted events), never private internals.
